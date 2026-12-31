@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tulips for you</title>
+<meta name="claude:search" content="An animated bouquet of pink tulips built from tiny code characters, with falling petals. Drag to rotate it 360 degrees in 3D; tap to scatter petals. A digital flower gift in pixel art style.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:#120b09;display:flex;flex-direction:column;overflow:hidden;font-family:Georgia,serif;color:#f3d9c4;text-align:center;touch-action:none}
+canvas{flex:1;min-height:0;width:100%;display:block}
+p{margin:0;padding:8px 16px 20px;font-size:1.25rem}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="A bouquet of pink tulips"></canvas>
+<p>Tulips for you. Drag to spin.</p>
+<script>
+const pts=[],chars='tulip{}[]=+*;<>01',R=Math.random;
+function add(x,y,z,r,g,b){const n=.9+R()*.2;pts.push({x,y,z,c:[r*n,g*n,b*n],ch:chars[R()*chars.length|0]});}
+const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function line(p,q,wd,col,n){for(let i=0;i<n;i++){const t=i/n;add(p[0]+(q[0]-p[0])*t+(R()-.5)*wd,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t+(R()-.5)*wd,...col);}}
+
+// tulip heads arranged on a dome, each with its stem
+const heads=[[0,-48,0]];
+for(let i=0;i<5;i++){const a=i*1.257+.3;heads.push([22*Math.cos(a),-37,22*Math.sin(a)]);}
+for(let i=0;i<9;i++){const a=i*.698;heads.push([39*Math.cos(a),-22,39*Math.sin(a)]);}
+for(const [cx,cy,cz] of heads){
+  const turn=R()*6;
+  for(let i=0;i<24;i++)for(let j=0;j<=18;j++){
+    const u=i/24*6.283,petal=Math.abs(Math.cos(1.5*u)),v=j/18*(.76+.24*petal);
+    const r=11.5*Math.pow(Math.sin(3.1416*(.07+.74*v)),.7);
+    let col=mix([160,35,62],[240,135,150],v);
+    if(petal<.25)col=[130,28,52];
+    if(j>16)col=[248,170,180];
+    add(cx+r*Math.cos(u+turn),cy-26*v,cz+r*Math.sin(u+turn),...col);
+  }
+  line([cx,cy,cz],[cx*.08,34,cz*.08],2,[62,105,40],45);
+}
+for(let k=0;k<9;k++){ // leaves
+  const a=k*.7+.2;
+  for(let i=0;i<30;i++){const t=i/30,wd=7*Math.sin(3.14*t),d=4+32*t;
+    for(let j=-wd;j<=wd;j+=2)add(d*Math.cos(a)-j*Math.sin(a),32-55*t,d*Math.sin(a)+j*Math.cos(a),j?78:125,j?128:165,50);}
+}
+// kraft paper cone, lower at the front, plus the skirt under the ribbon
+for(let i=0;i<110;i++){
+  const a=i/110*6.283,top=-20+12*Math.sin(a);
+  const edge=Math.abs(i%37-18)<1;
+  for(let y=34;y>top;y-=2.6){
+    const t=(34-y)/(34-top),r=7+45*t;
+    const lip=y-2.6<=top;
+    add(r*Math.cos(a),y,r*Math.sin(a),...(lip?[240,212,170]:edge?[150,115,80]:[205,166,122]));
+  }
+  if(i%2==0)for(let y=37;y<72;y+=2.6){const r=7+(y-34)*.45;add(r*Math.cos(a),y+(y>68?3*Math.sin(a*6):0),r*Math.sin(a),212,174,130);}
+}
+// ribbon: band, bow and tails
+const pink=[215,100,122],dark=[180,72,98];
+for(let i=0;i<90;i++){const a=i/90*6.283;for(let y=31;y<39;y+=2)add(9*Math.cos(a),y,9*Math.sin(a),...pink);}
+for(const s of [-1,1]){
+  for(let i=0;i<60;i++){const a=i/60*6.283;for(let k=0;k<3;k++)
+    add(s*(12-(12-k)*Math.cos(a)),35+(8-k*1.3)*Math.sin(a)-s*0,10+k*.3,...pink);}
+  for(let k=0;k<5;k++)line([s*2+k-2,37,10],[s*20+k-2,82,17],1,dark,32);
+}
+for(let y=31;y<40;y+=2)for(let x=-4;x<=4;x+=2)add(x,y,12,240,150,166);
+
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let w,h,k,dpr,yaw=0,pitch=.15,spin=matchMedia('(prefers-reduced-motion: reduce)').matches?0:.008;
+let drag=null,petals=[];
+const cache={};
+function sprite(col,ch,shade){ // draw each block style once, then reuse it
+  const q=col.map(v=>Math.min(255,Math.round(v*shade/16)*16)),key=q+ch;
+  if(!cache[key]){
+    const s=cache[key]=document.createElement('canvas');s.width=s.height=16;
+    const g=s.getContext('2d');g.fillStyle=`rgb(${q})`;g.fillRect(0,0,15,15);
+    g.fillStyle='rgba(255,235,220,.35)';g.font='bold 14px monospace';g.fillText(ch,3,12);
+  }
+  return cache[key];
+}
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);w=c.clientWidth;h=c.clientHeight;
+  c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  k=Math.min(w/125,h/185);
+}
+function frame(){
+  if(!drag)yaw+=spin;
+  ctx.clearRect(0,0,w,h);
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  for(const p of pts){
+    const x=p.x*cy+p.z*sy,z=p.z*cy-p.x*sy,y=p.y*cp+z*sp;
+    p.d=z*cp-p.y*sp;
+    const f=380/(380-p.d)*k;p.sx=w/2+x*f;p.sy=h/2+(y-3)*f;p.s=2.9*f;
+  }
+  pts.sort((a,b)=>a.d-b.d);
+  for(const p of pts)ctx.drawImage(sprite(p.c,p.ch,Math.max(.5,Math.min(1.15,.85+p.d/150))),p.sx-p.s/2,p.sy-p.s/2,p.s,p.s);
+  if(petals.length<30&&R()<.1)petals.push({x:R()*w,y:-10,vx:0,vy:1,r:R()*6});
+  petals=petals.filter(p=>p.y<h+20);
+  for(const p of petals){p.vy=Math.min(p.vy+.08,1.4);p.vx*=.98;p.r+=.03;p.x+=p.vx+Math.sin(p.r)*.5;p.y+=p.vy;
+    ctx.fillStyle='#ea7a8e';ctx.fillRect(p.x,p.y,6,6*Math.abs(Math.cos(p.r))+2);}
+  requestAnimationFrame(frame);
+}
+c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};c.setPointerCapture(e.pointerId);});
+c.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  yaw+=dx*.012;pitch=Math.max(-.7,Math.min(.9,pitch-dy*.008));
+  drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+});
+function end(e){
+  if(drag&&drag.moved<6&&e.type=='pointerup'){const b=c.getBoundingClientRect();
+    for(let i=0;i<25;i++)petals.push({x:e.clientX-b.left,y:e.clientY-b.top,vx:(R()-.5)*5,vy:-R()*5,r:R()*6});}
+  drag=null;
+}
+c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+addEventListener('resize',resize);resize();frame();
+</script>
+</body>
+</html>
