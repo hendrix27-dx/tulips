@@ -15,7 +15,7 @@ p{margin:0;padding:8px 16px 20px;font-size:1.25rem}
 </head>
 <body>
 <canvas id="c" role="img" aria-label="A bouquet of pink tulips"></canvas>
-<p>Tulips for you. Drag to spin.</p>
+<p>Happy New Year 2027! Wishing you good health, happiness and success.<br><small style="font-size:.7rem;letter-spacing:.15em;opacity:.7">HENDRIX</small></p>
 <script>
 const pts=[],chars='tulip{}[]=+*;<>01',R=Math.random;
 function add(x,y,z,r,g,b){const n=.9+R()*.2;pts.push({x,y,z,c:[r*n,g*n,b*n],ch:chars[R()*chars.length|0]});}
@@ -31,9 +31,9 @@ for(const [cx,cy,cz] of heads){
   for(let i=0;i<24;i++)for(let j=0;j<=18;j++){
     const u=i/24*6.283,petal=Math.abs(Math.cos(1.5*u)),v=j/18*(.76+.24*petal);
     const r=11.5*Math.pow(Math.sin(3.1416*(.07+.74*v)),.7);
-    let col=mix([160,35,62],[240,135,150],v);
-    if(petal<.25)col=[130,28,52];
-    if(j>16)col=[248,170,180];
+    let col=mix([112,146,200],[180,210,244],v);
+    if(petal<.25)col=[96,126,180];
+    if(j>16)col=[218,234,252];
     add(cx+r*Math.cos(u+turn),cy-26*v,cz+r*Math.sin(u+turn),...col);
   }
   line([cx,cy,cz],[cx*.08,34,cz*.08],2,[62,105,40],45);
@@ -96,7 +96,7 @@ function frame(){
   if(petals.length<30&&R()<.1)petals.push({x:R()*w,y:-10,vx:0,vy:1,r:R()*6});
   petals=petals.filter(p=>p.y<h+20);
   for(const p of petals){p.vy=Math.min(p.vy+.08,1.4);p.vx*=.98;p.r+=.03;p.x+=p.vx+Math.sin(p.r)*.5;p.y+=p.vy;
-    ctx.fillStyle='#ea7a8e';ctx.fillRect(p.x,p.y,6,6*Math.abs(Math.cos(p.r))+2);}
+    ctx.fillStyle='#b0ccf0';ctx.fillRect(p.x,p.y,6,6*Math.abs(Math.cos(p.r))+2);}
   requestAnimationFrame(frame);
 }
 c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:0};c.setPointerCapture(e.pointerId);});
